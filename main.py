@@ -1,48 +1,64 @@
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.edge.service import Service
-from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-
+from selenium.webdriver.support import expected_conditions as EC
 import time
 
-Service = Service("msedgedriver.exe")
-driver = webdriver.Edge(service=Service)
+def esperar(driver, condicion, timeout=10):
+    return WebDriverWait(driver, timeout).until(condicion)
 
-driver.get("https://www.saucedemo.com/")
+
+service = Service("msedgedriver.exe")
+driver = webdriver.Edge(service=service)
 driver.maximize_window()
 
-WebDriverWait(driver, 10).until(
-    EC.presence_of_element_located((By.XPATH, "//input[@placeholder='Username']"))
+driver.get("https://webdriveruniversity.com/")
+
+main_window = driver.current_window_handle
+
+
+ajax_loader = esperar(
+    driver,
+    EC.element_to_be_clickable((By.XPATH, "//h1[text()='AJAX LOADER']/parent::div"))
 )
 
-username_input= driver.find_element(By.XPATH, "//input[@placeholder='Username']")
-username_input.send_keys("standard_user")
+ajax_loader.click()
 
-password_input= driver.find_element(By.XPATH, "//input[contains(@name,'password')]")
-password_input.send_keys("secret_sauce")
+esperar(driver, EC.number_of_windows_to_be(2))
 
-boton_login= driver.find_element(By.XPATH, "//input[@id='login-button']")
-boton_login.click()
+for window in driver.window_handles:
+    if window != main_window:
+        driver.switch_to.window(window)
+        break
 
-WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, "//div[contains(text(), 'Backpack')]/../../..//button")))
+inicio = time.time()
 
-boton_agregar= driver.find_element(By.XPATH, "//div[contains(text(), 'Backpack')]/../../..//button")
-boton_agregar.click() 
+esperar(
+    driver,
+    EC.invisibility_of_element_located((By.ID, "loader"))
+)
 
-WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, "//div[contains(text(), 'Fleece')]/../../..//button")))
+fin = time.time()
+tiempo_carga = fin - inicio
 
-boton_agregar= driver.find_element(By.XPATH,"//div[contains(text(), 'Fleece')]/../../..//button")
-boton_agregar.click() 
+print(f"Tiempo de carga del Ajax Loader: {tiempo_carga:.2f} segundos")
 
-WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, "//div[contains(text(), 'Onesie')]/../../..//button")))
+boton = esperar(
+    driver,
+    EC.element_to_be_clickable((By.ID, "button1"))
+)
 
-boton_agregar= driver.find_element(By.XPATH,"//div[contains(text(), 'Onesie')]/../../..//button")
-boton_agregar.click() 
+boton.click()
 
-WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.XPATH, "//a[@class='shopping_cart_link']")))
+modal = esperar(
+    driver,
+    EC.visibility_of_element_located((By.CLASS_NAME, "modal-content"))
+)
 
-boton_carrito = driver.find_element(By.XPATH, "//a[@class='shopping_cart_link']")
-boton_carrito.click()
+if modal.is_displayed():
+    print("Modal mostrado correctamente")
+else:
+    print("Modal no apareció")
 
-time.sleep(20)
+driver.quit()
